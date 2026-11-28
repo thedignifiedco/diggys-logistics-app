@@ -3,38 +3,26 @@ import { GetServerSideProps } from "next";
 import { getSession } from "@frontegg/nextjs/pages";
 import { useAuth } from "@frontegg/nextjs";
 import { Container, Card, Image, Row, Col } from "react-bootstrap";
-import { useEffect, useState } from "react";
 import NavBar from "@/components/NavBar";
 import { AdminPortalButton } from "@/components/AdminPortal";
 import Link from "next/link";
 import { jwtDecode } from "jwt-decode";
 
+function parseMetadata(raw: unknown): Record<string, any> {
+  if (!raw) return {};
+  try {
+    return typeof raw === "string" ? JSON.parse(raw) : (raw as Record<string, any>);
+  } catch (e) {
+    console.error("Failed to parse user metadata:", e);
+    return {};
+  }
+}
+
 const ProfilePage = () => {
   const { user } = useAuth();
-  const [decodedToken, setDecodedToken] = useState<any>(null);
-  const [metadata, setMetadata] = useState<Record<string, any>>({});
-
-  // Decode the access token
-  useEffect(() => {
-    if (user?.accessToken) {
-      const decoded = jwtDecode(user.accessToken);
-      setDecodedToken(decoded);
-    }
-  }, [user]);
-
-  useEffect(() => {
-    if (user?.metadata) {
-      try {
-        const parsed =
-          typeof user.metadata === "string"
-            ? JSON.parse(user.metadata)
-            : user.metadata;
-        setMetadata(parsed);
-      } catch (e) {
-        console.error("Failed to parse user metadata:", e);
-      }
-    }
-  }, [user]);
+  // Derived from the user on each render, so no state or effect is needed.
+  const decodedToken: any = user?.accessToken ? jwtDecode(user.accessToken) : null;
+  const metadata = parseMetadata(user?.metadata);
 
   if (!user) return null;
 
@@ -117,7 +105,7 @@ const ProfilePage = () => {
 export default ProfilePage;
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
-  const session = await getSession(context.req);
+  const session = await getSession(context.req, context.res);
 
   if (!session) {
     return {
