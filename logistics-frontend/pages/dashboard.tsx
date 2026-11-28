@@ -38,7 +38,7 @@ const Dashboard = () => {
 export default Dashboard;
 
 export const getServerSideProps: GetServerSideProps = async (context) => {
-  const session = await getSession(context.req);
+  const session = await getSession(context.req, context.res);
 
   if (!session) {
     return {
